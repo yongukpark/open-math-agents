@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a098660
 import Mathlib
+-- oeis-a098660: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 -- Problem: A098660, R. J. Mathar's conjectured recurrence (n+1) a(n) + (n-1) a(n-1) - n a(n-2) + (2-n) a(n-3) = 0.
 -- Upstream: formal-conjectures statements/oeis-a098660.lean (declaration OMA.S_oeis_a098660.main)
@@ -58,14 +60,6 @@ theorem cc (c : ℚ) (j n : ℕ) (h : n ≠ j) : coeff n (C c * X ^ j) = 0 := by
 theorem cc0 (c : ℚ) (n : ℕ) (h : n ≠ 0) : coeff n (C c : ℚ⟦X⟧) = 0 := by
   rw [coeff_C, if_neg h]
 
-theorem rel2 (m : ℕ) : (2 : ℚ) * (coeff (m + 3) S * ((m : ℚ) + 3)) + (-16 : ℚ) * (coeff (m + 1) S * ((m : ℚ) + 1)) - ((-16 : ℚ) * coeff (m + 1) S) = 0 := by
-  have h := congrArg (coeff (m + 2)) E2
-  simp (disch := omega) only [map_add, map_sub, map_zero, cx, cx0, coeff_derivative] at h
-  rw [show m + 2 - 1 = m + 1 from by omega, show m + 2 - 2 = m from by omega] at h
-  try simp only [Nat.add_assoc, Nat.reduceAdd] at h
-  try push_cast at h
-  linear_combination h
-
 noncomputable def F : ℚ⟦X⟧ := ((-1 + 8 * X ^ 2 + (1 + 4 * X) * S) * (4 - 32 * X ^ 2 : PowerSeries ℚ)⁻¹)
 
 theorem a_eq (n : ℕ) : a n = coeff (n + 1) F := rfl
@@ -79,14 +73,6 @@ theorem hF : F * (4 - 32 * X ^ 2 : ℚ⟦X⟧) = -1 + 8 * X ^ 2 + (1 + 4 * X) * 
 theorem E1 : C (4 : ℚ) * F + C (-32 : ℚ) * X ^ 2 * F - (C (1 : ℚ) * S + C (4 : ℚ) * X ^ 1 * S) - (C (-1 : ℚ) + C (8 : ℚ) * X ^ 2) = 0 := by
   have h := hF
   simp only [map_one, map_neg, map_ofNat]
-  linear_combination h
-
-theorem rel1 (m : ℕ) : (4 : ℚ) * coeff (m + 3) F + (-32 : ℚ) * coeff (m + 1) F - ((1 : ℚ) * coeff (m + 3) S + (4 : ℚ) * coeff (m + 2) S) = 0 := by
-  have h := congrArg (coeff (m + 3)) E1
-  simp only [map_add, map_sub, map_zero] at h
-  simp (disch := omega) only [cx, cc, cc0] at h
-  simp only [cx0, sub_zero, add_zero, zero_add] at h
-  rw [show m + 3 - 1 = m + 2 from by omega, show m + 3 - 2 = m + 1 from by omega] at h
   linear_combination h
 
 theorem cz (c : ℚ) (j n : ℕ) (f : ℚ⟦X⟧) (h : n < j) : coeff n (C c * X ^ j * f) = 0 := by
