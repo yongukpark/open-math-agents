@@ -2,6 +2,8 @@ import OMAStatements.S_oeis_a152009
 import Mathlib.Order.Preorder.Finite
 import Mathlib.Data.Nat.Nth
 import Mathlib.Tactic.Ring
+-- oeis-a152009: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-! # Stabilization of the iterated L-sieve
 
@@ -19,37 +21,6 @@ Source: https://oeis.org/A152009 (John W. Layman, 2008).
 -/
 
 namespace OMA.S_oeis_a152009
-
-/-- The retained positions are the complement of the deletion set, shifted
-one place in the old row to account for its removed head. -/
-theorem step_positions (f : ℕ → ℕ) (hi : (Set.range f)ᶜ.Infinite) :
-    Set.range (step f) = (fun j : ℕ => j + 1) '' (Set.range f)ᶜ := by
-  change Set.range ((fun j : ℕ => j + 1) ∘ Nat.nth (fun x => x ∉ Set.range f)) = _
-  rw [Set.range_comp, Nat.range_nth_of_infinite hi]
-  rfl
-
-/-- After `n` literal row-deletion steps, an entry is retrieved from the
-original row by iterating its surviving-position map. -/
-theorem row_entry (f row : ℕ → ℕ) (n j : ℕ) :
-    (((fun r : ℕ → ℕ => r ∘ step f)^[n]) row) j = row (((step f)^[n]) j) := by
-  induction n generalizing j with
-  | zero => rfl
-  | succ n ih =>
-    calc
-      _ = (((fun r : ℕ → ℕ => r ∘ step f)^[n]) row) (step f j) := by
-        rw [Function.iterate_succ_apply']; rfl
-      _ = row (((step f)^[n]) (step f j)) := ih _
-      _ = _ := rfl
-
-/-- The `n`-th removed head of the original row of all naturals is exactly
-the `n`-th value of the transform used in the statement. -/
-theorem row_head (f : ℕ → ℕ) (n : ℕ) :
-    (((fun r : ℕ → ℕ => r ∘ step f)^[n]) id) 0 = sieve f n := by
-  rw [row_entry]
-  change (step f)^[n] 0 = sieve f n
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [Function.iterate_succ_apply', ih, sieve]
 
 end OMA.S_oeis_a152009
 
