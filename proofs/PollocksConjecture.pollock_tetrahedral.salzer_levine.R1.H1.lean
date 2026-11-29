@@ -1,5 +1,7 @@
 import OMAReductions.R_PollocksConjecture_pollock_tetrahedral_salzer_levine_R1
 import Mathlib
+-- PollocksConjecture.pollock_tetrahedral.salzer_levine.R1.H1: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-! Step H1: 343867 is not a sum of four tetrahedral numbers. The search over all quadruples is
 the bitmask computation of the merged proof of the count of exceptions, reused here. -/
@@ -97,42 +99,9 @@ theorem memS (N : ℕ) (hN : N ≤ 343867) : N ∈ NotSumOfFourTetrahedral ↔ N
     rw [hk] at this
     exact Bool.false_ne_true this
 
-theorem excL_bound : ∀ e ∈ excL, e ≤ 343867 := by decide +kernel
-theorem excL_nodup : excL.Nodup := by decide +kernel
-theorem excL_len : excL.length = 241 := by decide +kernel
 theorem excL_mem : 343867 ∈ excL := by decide +kernel
 
-theorem card_E : (↑excL.toFinset : Set ℕ).ncard = 241 := by
-  rw [Set.ncard_coe_finset, List.toFinset_card_of_nodup excL_nodup, excL_len]
-
-theorem E_sub : (↑excL.toFinset : Set ℕ) ⊆ NotSumOfFourTetrahedral := by
-  intro x hx
-  simp only [Finset.mem_coe, List.mem_toFinset] at hx
-  exact (memS x (excL_bound x hx)).mpr hx
-
-theorem final : IsGreatest NotSumOfFourTetrahedral 343867 ↔
-    NotSumOfFourTetrahedral.ncard = 241 := by
-  constructor
-  · intro h
-    have : NotSumOfFourTetrahedral = ↑excL.toFinset := by
-      apply Set.Subset.antisymm _ E_sub
-      intro x hx
-      simp only [Finset.mem_coe, List.mem_toFinset]
-      exact (memS x (h.2 hx)).mp hx
-    rw [this, card_E]
-  · intro h
-    have hfin : NotSumOfFourTetrahedral.Finite := Set.finite_of_ncard_ne_zero (by omega)
-    have heq := Set.eq_of_subset_of_ncard_le E_sub (by rw [h, card_E]) hfin
-    rw [← heq]
-    refine ⟨by simpa using excL_mem, ?_⟩
-    intro x hx
-    simp only [Finset.mem_coe, List.mem_toFinset] at hx
-    exact excL_bound x hx
-
 end OMAPollock
-
-theorem ncard_exceptions_merged : type_of% @PollocksConjecture.pollock_tetrahedral.ncard_exceptions :=
-  OMAPollock.final
 
 theorem OMA.solution : OMA.R_PollocksConjecture_pollock_tetrahedral_salzer_levine_R1.H1 :=
   (OMAPollock.memS 343867 le_rfl).mpr OMAPollock.excL_mem
