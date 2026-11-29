@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a165025
+-- oeis-a165025: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 -- Shortest-proof record: 1889 significant characters, versus 2780 on main.
 -- Previously accepted kernel derivation, reoffered under the shorter-proof rule.
 import Mathlib
@@ -13,12 +15,6 @@ private theorem coeff_lags (a : ℕ → ℤ) (S : Finset ℕ) (p : ℕ → ℤ) 
 
 -- Turn all integer constants into constant power series, for symbolic GF
 -- coefficients at nonzero exponents (do not leave them as opaque casts).
-theorem coeff_intCast (n : ℕ) (c : ℤ) :
-    (coeff n) (c : ℤ⟦X⟧) = if n = 0 then c else 0 := by
-  have hc : (C c : ℤ⟦X⟧) = (c : ℤ⟦X⟧) :=
-    map_intCast (PowerSeries.C : ℤ →+* ℤ⟦X⟧) c
-  rw [←hc]
-  exact PowerSeries.coeff_C n c
 end MSL_GFFull
 
 open PowerSeries
