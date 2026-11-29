@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H1_R3_H2_R2
+-- Erdos101.erdos_101.R1.H1.R3.H2.R2.H2: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-!
 # Step Erdos101.erdos_101.R1.H1.R3.H2.R2.H2
@@ -25,15 +27,6 @@ lemma mem_L4 {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     simp [and_comm]
   rw [hset, Set.ncard_coe_finset] at hcard
   exact hcard
-
-/-- Two distinct points of a four-point line span that line. -/
-lemma line_eq {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
-    (h : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) {p r : ℝ²} (hp : p ∈ L) (hr : r ∈ L) (hpr : p ≠ r) :
-    line[ℝ, p, r] = L := by
-  classical
-  obtain ⟨⟨a, b, _, hLab⟩, _⟩ := mem_L4 h
-  rw [hLab] at hp hr ⊢
-  exact affineSpan_pair_eq_of_mem_of_mem_of_ne hp hr hpr
 
 end Erdos101FourLine
 
