@@ -1,0 +1,338 @@
+import OMAReductions.R_oeis_a242250_R1
+import Mathlib
+
+/-!
+# oeis-a242250.R1.H1: g < prime(n) with g, 2^g - 1 and (g - 1)! primitive roots mod prime(n), 2 < n ≤ 1000
+
+A packed table gives g for each n. prime(n) is read from a table of the first primes verified
+by counting primes, and each primitive root claim is checked by modular exponentiation:
+v^(p-1) = 1 and v^((p-1)/q) ≠ 1 for every prime q of p - 1.
+-/
+
+namespace A242250H1
+
+def force {α : Sort u} (n : ℕ) (k : ℕ → α) : α :=
+  Nat.rec (motive := fun _ => α) (k 0) (fun m _ => k (m+1)) n
+
+theorem force_eq {α : Sort u} (n : ℕ) (k : ℕ → α) : force n k = k n := by
+  cases n <;> rfl
+
+def fct : ℕ → ℕ
+  | 0 => 1
+  | n+1 => (n+1) * fct n
+
+theorem dvd_fct : ∀ (m q : ℕ), 0 < q → q ≤ m → q ∣ fct m
+  | 0, q, h0, h => by omega
+  | m+1, q, h0, h => by
+    rcases Nat.lt_or_ge q (m+1) with h1 | h1
+    · exact Dvd.dvd.mul_left (dvd_fct m q h0 (by omega)) _
+    · have : q = m+1 := by omega
+      subst this
+      exact Dvd.intro _ rfl
+
+theorem le_of_prime_dvd_fct : ∀ (m q : ℕ), q.Prime → q ∣ fct m → q ≤ m
+  | 0, q, hq, h => by
+    have := Nat.le_of_dvd Nat.one_pos h
+    have := hq.two_le
+    omega
+  | m+1, q, hq, h => by
+    rcases (Nat.Prime.dvd_mul hq).mp h with h1 | h1
+    · exact Nat.le_of_dvd (Nat.succ_pos m) h1
+    · exact (le_of_prime_dvd_fct m q hq h1).trans (Nat.le_succ m)
+
+theorem prime_of_gcd (p B : ℕ) (h1 : 1 < p) (h2 : p < B*B) (h3 : Nat.gcd p (fct (B-1)) = 1) :
+    p.Prime := by
+  by_contra hnp
+  have hq : (p.minFac).Prime := Nat.minFac_prime (by omega)
+  have hsq : p.minFac * p.minFac ≤ p := by
+    have := Nat.minFac_sq_le_self (by omega : 0 < p) hnp
+    nlinarith [this]
+  have hlt : p.minFac < B := by
+    by_contra hge
+    have : B * B ≤ p.minFac * p.minFac := Nat.mul_le_mul (by omega) (by omega)
+    omega
+  have hd : p.minFac ∣ Nat.gcd p (fct (B-1)) :=
+    Nat.dvd_gcd (Nat.minFac_dvd p) (dvd_fct _ _ hq.pos (by omega))
+  rw [h3] at hd
+  exact hq.one_lt.ne' (Nat.dvd_one.mp hd)
+
+theorem blt_iff (a b : ℕ) : Nat.blt a b = true ↔ a < b := by
+  rw [Nat.blt_eq]
+
+theorem beq_iff (a b : ℕ) : Nat.beq a b = true ↔ a = b :=
+  ⟨Nat.eq_of_beq_eq_true, fun h => by subst h; exact Nat.beq_refl a⟩
+
+def g (k j : ℕ) : Bool := Nat.beq (Nat.gcd k (fct j)) 1
+
+theorem tier (k B : ℕ) (h1 : 1 < k) (hB : B ≤ k) (h : k < B*B) :
+    g k (B-1) = true ↔ k.Prime := by
+  unfold g
+  rw [beq_iff]
+  constructor
+  · exact prime_of_gcd k B h1 h
+  · intro hk
+    apply (Nat.Prime.coprime_iff_not_dvd hk).mpr
+    intro hd
+    have := le_of_prime_dvd_fct _ _ hk hd
+    omega
+
+def isP (k : ℕ) : Bool :=
+  bif Nat.blt k 3 then Nat.beq k 2
+  else bif Nat.blt k 9 then g k 2
+  else bif Nat.blt k 81 then g k 8
+  else bif Nat.blt k 5041 then g k 70
+  else g k 5040
+
+theorem blt_false {a b : ℕ} (h : ¬ a < b) : Nat.blt a b = false := by
+  cases e : Nat.blt a b with
+  | false => rfl
+  | true => exact absurd ((blt_iff a b).mp e) h
+
+theorem isP_iff (k : ℕ) (hk : k < 25000000) : isP k = true ↔ k.Prime := by
+  unfold isP
+  by_cases h3 : k < 3
+  · rw [(blt_iff _ _).mpr h3, cond_true, beq_iff]
+    constructor
+    · rintro rfl; exact Nat.prime_two
+    · intro hp; have := hp.two_le; omega
+  rw [blt_false h3, cond_false]
+  by_cases h9 : k < 9
+  · rw [(blt_iff _ _).mpr h9, cond_true]
+    exact tier k 3 (by omega) (by omega) (by omega)
+  rw [blt_false h9, cond_false]
+  by_cases h81 : k < 81
+  · rw [(blt_iff _ _).mpr h81, cond_true]
+    exact tier k 9 (by omega) (by omega) (by omega)
+  rw [blt_false h81, cond_false]
+  by_cases h5041 : k < 5041
+  · rw [(blt_iff _ _).mpr h5041, cond_true]
+    exact tier k 71 (by omega) (by omega) (by omega)
+  rw [blt_false h5041, cond_false]
+  exact tier k 5041 (by omega) (by omega) (by omega)
+
+
+def cntP : ℕ → ℕ → ℕ → ℕ
+  | 0, _, acc => acc
+  | f+1, k, acc =>
+    force (bif isP k then acc+1 else acc) fun c => force (k+1) fun k' => cntP f k' c
+
+theorem cntP_spec : ∀ (f k acc : ℕ), k + f ≤ 25000000 → acc = Nat.count Nat.Prime k →
+    cntP f k acc = Nat.count Nat.Prime (k+f)
+  | 0, k, acc, _, h => h
+  | f+1, k, acc, hb, h => by
+    simp only [cntP, force_eq]
+    have e : k + (f+1) = k + 1 + f := by omega
+    rw [e]
+    apply cntP_spec f (k+1) _ (by omega)
+    rw [Nat.count_succ, ← h]
+    by_cases hp : k.Prime
+    · rw [(isP_iff k (by omega)).mpr hp, cond_true, if_pos hp]
+    · have : isP k = false := by
+        cases e2 : isP k with
+        | false => rfl
+        | true => exact absurd ((isP_iff k (by omega)).mp e2) hp
+      rw [this, cond_false, if_neg hp, Nat.add_zero]
+
+def PB : ℕ := 3648611753828011976475891836350475200980829248507902099771065933106179574466094998146080400767923735108043696132860402096709851956981850408833449130220025815568222480529063242966634290949820266673408150020870218318625608715270931068604214757481120570016567444765567775432252665253571297298056620265341473036514726670136325999012546236130031873776131182182286653977064675165717288101360395728826744967957027380339671765699515624421470728705534926591565715959236873010519145138318344523200929837969481239673781405838665742720825457106960142429400450922858128547013972039670197631163167052064045314162767985693850054709108685486863826885582265811101885520433674521568189943003783517881294288020969087146431365795626068792727030651410218852757400889620021864364415116951956340226556403594523640327813228578066465434699763098118270714011024616527077978663370475133301171751650358244948555334490887723509669388994944968723224132555837266684654625852336380798238247447183494184176803881760682929733619777861701704263591678021132240609366206847685524490484779429414755644171788533420581916384002566754936121980094434186023195399447131447267381716154642989329554521707279970693450344159173487613889664333125921520745822324102955329979823302412434243961374180029157004419615141914670471386813800588821985879534046609346959221993946857933613712527633642326048440204443054763252794953449881501807619911550043943185697432383869447612343375848375329965956473815956780495597770386229155847727993110640464801032104397556686756752668943391789855989838738725047026143267028112956247193023754535483491611591039306360114729345251100763887759817381427107939235139468307290424866636024651274644784842530739148030571177130308158040594675609007652291316482348896507691918267541550045097679481183310691352470780291068621727761498005393427161953378309018151840873940285018183953572511776080123735860339970250728591025923464518989963806584810495388709250363012133885298276148859030121212033329241876763668605040300423764673100624158818349120809265404995854806755083134911081599542243279703891507188198830238994065114407365221944744503420825899792275685048208533561822293510658591181225727490525987032380341476216550957124261468544217073234607243637129222149385816229741030165661947573315928669370045480512693075752010221235700952263652690815099599643941378548270039072119631244804854360317380804694771120551547324203559351791490670454415335639964936321579117491689347535607931186445124802696026984670467808231867114248336832951026316983480993826127229030072640280397081937499473289415165258098709153107279885212679811726873194307553417532652035761640912604394073001513099367198249839007870459280947619903964679533487047341385621722986246117339154799972075470511461089346864425014504154270692402324373954786609597473318318651193365257003268045202494660212974100947366675540149122345489769291123548942623174267981073918981399604769010600239434547289718522789819582706773789071121518712047860832749263533228334479835565915434581227436864434053836083995610472123946065927932995717298400371190402629888568173116340122475056659413918559728119329672707922194795854247003081580245900941391663082639301295278377084469720752979651485552433296075840020892536682321922307150547390419676909518138438357949446502588890789843413900738010772831230805868934016305192386688257799682564135478935152691332729025495689218591994921932825154254872530640918915884456690414402527555703613110439562956959084374478118663287674530639842380782932954635537194001552717351704059380033135709697841928727036718111225868749517569580676246005158088470415186702311947724433821497749062490061234733349234037671798781544415925010637700074635299588335545546489935657696703846162980022094515560263341461085900228977411225596871896834819495852185121572552327206264583014137493808424355998444774186425773880298592016914724817413476749275417920203270776647690889725012530343999373069317448283404371508191696441353835595530442463263708101386168452915175042903615414806608223786754211918098475314174113029830062408539898370986455537263598014277880415535149180979031486344900549033576566334146028194642368695164897654012821148983640893336206311956665222149350679715839710201550574038446247001895753146689588288064820383830539597751510759405223922992557675390261290826837372997633014735489307887293934005174191672613615811985612388722659035509807889903770772337578356376719563848246792865949785374165718033685316876459533257090583485546507958713876203253198541200090852855911694670044503290608204998480180596675593837514257230306702492109702939712285211553081778060674590696751352729159877403518915051529280958865211208154324129430374274667471579437458720890895068446853742031012780320945413794981809019509917686558165767558990596877178601414452834383289426440679132360725750059441395531778
+
+/-- The table of the first 1000 primes, 0-indexed. -/
+def pt (i : ℕ) : ℕ := (PB >>> (16 * i)) % 65536
+
+def go : ℕ → ℕ → ℕ → ℕ → Bool
+  | 0, _, _, _ => true
+  | f+1, i, k, acc =>
+    force (pt i) fun p =>
+      Nat.ble k p && Nat.blt p 65536 && isP p && Nat.beq (cntP (p - k) k acc) i && go f (i+1) p i
+
+theorem go_spec : ∀ (f i k acc : ℕ), go f i k acc = true → acc = Nat.count Nat.Prime k →
+    ∀ j : ℕ, i ≤ j → j < i + f → Nat.nth Nat.Prime j = pt j
+  | 0, i, k, acc, _, _ => by intro j h1 h2; omega
+  | f+1, i, k, acc, h, hacc => by
+    simp only [go, force_eq, Bool.and_eq_true] at h
+    obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := h
+    have hkp : k ≤ pt i := Nat.le_of_ble_eq_true h1
+    have hlt : pt i < 65536 := (blt_iff _ _).mp h2
+    have hp : (pt i).Prime := (isP_iff _ (by omega)).mp h3
+    have hc : Nat.count Nat.Prime (pt i) = i := by
+      have h6 := cntP_spec (pt i - k) k acc (by omega) hacc
+      rw [show k + (pt i - k) = pt i by omega] at h6
+      rw [← h6]
+      exact (beq_iff _ _).mp h4
+    intro j hj1 hj2
+    rcases Nat.eq_or_lt_of_le hj1 with e | e
+    · subst e
+      have h7 := Nat.nth_count hp
+      rw [hc] at h7
+      exact h7
+    · exact go_spec f (i+1) (pt i) i h5 hc.symm j e (by omega)
+
+set_option maxRecDepth 10000000 in
+theorem go_ok : go 1000 0 0 0 = true := by decide +kernel
+
+theorem nth_ok (j : ℕ) (h : j < 1000) : Nat.nth Nat.Prime j = pt j :=
+  go_spec 1000 0 0 0 go_ok (by simp) j (Nat.zero_le j) (by omega)
+
+
+def mpow (a p : ℕ) : ℕ → ℕ → ℕ
+  | 0, _ => 1
+  | f+1, e =>
+    bif Nat.beq e 0 then 1
+    else bif Nat.beq (e % 2) 1 then mpow a p f (e/2) * mpow a p f (e/2) % p * a % p
+    else mpow a p f (e/2) * mpow a p f (e/2) % p
+
+theorem mpow_spec (a p : ℕ) (hp : 1 < p) : ∀ (f e : ℕ), e < 2^f → mpow a p f e = a^e % p
+  | 0, e, h => by
+    have : e = 0 := by simpa using h
+    subst this
+    simp [mpow, Nat.mod_eq_of_lt hp]
+  | f+1, e, h => by
+    unfold mpow
+    cases h0 : Nat.beq e 0 with
+    | true =>
+      have : e = 0 := (beq_iff _ _).mp h0
+      subst this
+      simp [Nat.mod_eq_of_lt hp]
+    | false =>
+      have ih := mpow_spec a p hp f (e/2) (by rw [pow_succ] at h; omega)
+      rw [cond_false, ih]
+      cases h1 : Nat.beq (e % 2) 1 with
+      | true =>
+        have hodd : e % 2 = 1 := (beq_iff _ _).mp h1
+        have he : e = e/2 + e/2 + 1 := by omega
+        rw [cond_true]
+        conv_rhs => rw [he, pow_succ, pow_add]
+        simp [Nat.mul_mod, Nat.mod_mod]
+      | false =>
+        have hev : e % 2 ≠ 1 := fun hh => by
+          rw [(beq_iff _ _).mpr hh] at h1; exact Bool.noConfusion h1
+        have he : e = e/2 + e/2 := by omega
+        rw [cond_false]
+        conv_rhs => rw [he, pow_add]
+        simp [Nat.mul_mod, Nat.mod_mod]
+
+def pw1 : ℕ → ℕ → ℕ → ℕ
+  | 0, _, _ => 1
+  | f+1, p, r => bif Nat.beq (r % p) 0 then p * pw1 f p (r / p) else 1
+
+theorem pw1_spec (p : ℕ) : ∀ (f r : ℕ), ∃ e : ℕ, pw1 f p r = p ^ e ∧ p ^ e ∣ r
+  | 0, r => ⟨0, rfl, by simp⟩
+  | f+1, r => by
+    cases h : Nat.beq (r % p) 0 with
+    | false => exact ⟨0, by simp [pw1, h], by simp⟩
+    | true =>
+      have hd : p ∣ r := Nat.dvd_of_mod_eq_zero ((beq_iff _ _).mp h)
+      obtain ⟨e, h1, h3⟩ := pw1_spec p f (r / p)
+      refine ⟨e + 1, ?_, ?_⟩
+      · simp only [pw1, h, cond_true, h1]
+        ring
+      · calc p ^ (e + 1) = p * p ^ e := by ring
+          _ ∣ p * (r / p) := Nat.mul_dvd_mul_left p h3
+          _ = r := Nat.mul_div_cancel' hd
+
+/-- Check `g^((p-1)/q) ≠ 1 (mod p)` for the primes `q` of `r` found on the list, and for the
+cofactor left at the end, which must be 1 or a prime. -/
+def lo (p g : ℕ) : List ℕ → ℕ → Bool
+  | [], r => Nat.beq r 1 ||
+      (isP r && (Nat.blt r 25000000 && !(Nat.beq (mpow g p 64 ((p - 1) / r)) 1)))
+  | q :: L, r =>
+    bif Nat.beq (r % q) 0 then
+      (isP q && (Nat.blt q 25000000 && (!(Nat.beq (mpow g p 64 ((p - 1) / q)) 1) &&
+        lo p g L (r / pw1 64 q r))))
+    else lo p g L r
+
+theorem lo_sound (p g : ℕ) : ∀ (L : List ℕ) (r : ℕ), lo p g L r = true →
+    ∀ q : ℕ, q.Prime → q ∣ r → mpow g p 64 ((p - 1) / q) ≠ 1
+  | [], r, h, q, hq, hd => by
+    unfold lo at h
+    rcases (Bool.or_eq_true _ _).mp h with h | h
+    · rw [(beq_iff _ _).mp h] at hd
+      exact absurd (Nat.dvd_one.mp hd) hq.ne_one
+    · simp only [Bool.and_eq_true, blt_iff, Bool.not_eq_true'] at h
+      obtain ⟨h1, h2, h3⟩ := h
+      have hr := (isP_iff r h2).mp h1
+      rw [(Nat.prime_dvd_prime_iff_eq hq hr).mp hd]
+      intro hc
+      rw [(beq_iff _ _).mpr hc] at h3
+      exact Bool.noConfusion h3
+  | s :: L, r, h, q, hq, hd => by
+    unfold lo at h
+    cases hb : Nat.beq (r % s) 0 with
+    | false =>
+      rw [hb, cond_false] at h
+      exact lo_sound p g L r h q hq hd
+    | true =>
+      rw [hb, cond_true] at h
+      simp only [Bool.and_eq_true, blt_iff, Bool.not_eq_true'] at h
+      obtain ⟨h1, h2, h3, h4⟩ := h
+      have hs := (isP_iff s h2).mp h1
+      obtain ⟨e, e1, e2⟩ := pw1_spec s 64 r
+      rw [e1] at h4
+      have hd' : q ∣ s ^ e * (r / s ^ e) := by rw [Nat.mul_div_cancel' e2]; exact hd
+      rcases (Nat.Prime.dvd_mul hq).mp hd' with hd1 | hd1
+      · have := (Nat.prime_dvd_prime_iff_eq hq hs).mp (hq.dvd_of_dvd_pow hd1)
+        rw [this]
+        intro hc
+        rw [(beq_iff _ _).mpr hc] at h3
+        exact Bool.noConfusion h3
+      · exact lo_sound p g L _ h4 q hq hd1
+
+def QL : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167]
+
+/-- `g` is a primitive root modulo `p` (for `p - 1` whose primes above the list leave a prime). -/
+def prc (p g : ℕ) : Bool :=
+  Nat.blt 1 p && (Nat.blt p (2 ^ 64) && (Nat.beq (mpow g p 64 (p - 1)) 1 && lo p g QL (p - 1)))
+
+theorem prc_ok (p g : ℕ) (h : prc p g = true) : orderOf ((g : ℕ) : ZMod p) = p - 1 := by
+  unfold prc at h
+  simp only [Bool.and_eq_true, blt_iff, beq_iff] at h
+  obtain ⟨h1, h2, h3, h4⟩ := h
+  have hlt : p - 1 < 2 ^ 64 := by omega
+  apply orderOf_eq_of_pow_and_pow_div_prime (by omega)
+  · rw [mpow_spec g p h1 64 _ hlt] at h3
+    have : ((g ^ (p - 1) : ℕ) : ZMod p) = ((1 : ℕ) : ZMod p) := by
+      rw [ZMod.natCast_eq_natCast_iff, Nat.ModEq, h3, Nat.mod_eq_of_lt h1]
+    simpa using this
+  · intro q hq hqd
+    have hq' := lo_sound p g QL (p - 1) h4 q hq hqd
+    have hlt' : (p - 1) / q < 2 ^ 64 := lt_of_le_of_lt (Nat.div_le_self _ _) hlt
+    rw [mpow_spec g p h1 64 _ hlt'] at hq'
+    intro hcon
+    have h2' : ((g ^ ((p - 1) / q) : ℕ) : ZMod p) = ((1 : ℕ) : ZMod p) := by simpa using hcon
+    rw [ZMod.natCast_eq_natCast_iff, Nat.ModEq, Nat.mod_eq_of_lt h1] at h2'
+    exact hq' h2'
+
+theorem prc_ok' (p v : ℕ) (h : prc p (v % p) = true) : orderOf ((v : ℕ) : ZMod p) = p - 1 := by
+  have := prc_ok p (v % p) h
+  rwa [ZMod.natCast_mod] at this
+
+
+def Bgt : ℕ := 3418950738652267962899134221336837833047304180463048399846671947101478244136141988523613605492220450900553226433788407960411916525077503245311704321134319528594958621301871021012867718142135135518470915231352428231115514089434529456689290931738011900994681259681670522314054063524806984598376341893409658819623483367642610521916184626151357946493594104913602884201991206583844467962755466530816814791292034226030483879068654201398627556694923037581414393456298711388091866152858859542431185896350322011107157724801058938757975999830659744181244040563155801205504134471383493718296369084583131658000408358515017321773240703692187129541992841132961578976462525458969546557905255912284261626390572035423179872884997516564994223443392950287639976052751378060010880353180763967667890023663570608874652274726403417053068010734022314359354207112167967041487595785472977770608855174244145282816981691884940542648492128099769153171422877123252075935516820986795557294770494519697932426943426405470749578230297064805931897516083896140032526636721531261787626748617445184657759211658524091523123176113674073840731834658675076127671482482984544302788374565251452701347022820846725767021074684966793224785603209573788104532309013795820149637412509046648482816461194171584044893836022047841997158676724287354278439813660919036487699463352143541402207222007851279786162362100992847028838041251003435924228697993897255526951331023369832119442499878105969562203997252866739343231548462315255605351709070734994506931522745974928720449391083659081986224458074906420067587487929950116158669478159125265680993593470267493879187581835330041777503716377541167426025134594608915734518865108882308198539588386149944118271584581909231378316640676445990189014904671765905148582521852443791679616647498466924200352571673532952419917833955829091376883963899376547570046406479565642011998888674526392494941706895229755112144911497160637013152428206617369304243736734332827040611513421883136223559028058462609700130056305696334829618689804731141217739478745031850961464023434575394025781544421458492534173928357160268126352216555545257470167256991430530388027400547510502848438735774952330080010808795603027175529414466749875443133291153674915236130305305776809508811731937130074778721291221055334815949519064127183822394938851551945020474554594552994209455428393952589554782393579825532935239977013120009847506220454468475661287135666387000765863852687779684129979039076973810390850999889891007953893257240752568809624026309660318363532379345635726806498882416274735286057403547605313487178577829173689434387589130192144337128028543592299713365810342107952185100663299447903762699334693125239045303510269490096135958933572691462774608033919962484709958504548017417923577933964718914489621827658280567125127526500511703549323279391130169256871443785115029525372241281394737454850585080355586622166502273149409102741932532286678273486343718581530278664367909810227906440053895142962453896455159111921694633926207892327513327466466358729895299693044501294269393117554289995783684818947256756939480231706997900740871420844287566885772476846812246599910539056330693178104713732800265539603865059149152727580200001723766602951379181637892011769429726483230377530635031909889381432312786747404993029617312817962994763282716876276716260386639472185656451811793163123575592448445917984199810912878130919110054280830591358057960888394269603182348032488427291250098648968685657557639884396901493025576346212866392964495790922787432812414165797611943458306195876754243326108644806269948763798600957225675364016420299113048189755299151319000919690570805679725261763843467847646166777476912317067687457833424798686149805346601153482251277041164593801649331716617679593916978923100052008695338657219771661288510723368617567823373904933708914521833152890618463687972490033362686834744837284838577836107110938246593667068540838322208412314465798630567866576704681773789008110078772192951233924567120334505506603342264454866084538496884017672703133362304792769184230700200051468081422716099652750612119525189285942225940890956693406424163174164682959029271902206879907578382212624836112331757885243847925537902867274494484925893484794234272227354964929430996123648
+
+def gt (n : ℕ) : ℕ := (Bgt >>> (14 * n)) % 16384
+
+theorem isPR_ok (n v : ℕ) (h1 : 1 ≤ n) (h2 : n ≤ 1000)
+    (h : prc (pt (n - 1)) (v % pt (n - 1)) = true) : OMA.S_oeis_a242250.IsPR n v := by
+  unfold OMA.S_oeis_a242250.IsPR OMA.S_oeis_a242250.pr
+  rw [nth_ok (n - 1) (by omega)]
+  exact prc_ok' _ _ h
+
+
+set_option maxRecDepth 10000000 in
+theorem chk : ∀ n : ℕ, n < 1001 → 2 < n →
+    (decide (0 < gt n) && decide (gt n < pt (n - 1)) && prc (pt (n - 1)) (gt n % pt (n - 1)) && prc (pt (n - 1)) ((2 ^ gt n - 1) % pt (n - 1)) && prc (pt (n - 1)) (Nat.factorial (gt n - 1) % pt (n - 1))) = true := by
+  decide +kernel
+
+theorem sol : OMA.R_oeis_a242250_R1.H1 := by
+  intro n h1 h2
+  have h := chk n (by omega) h1
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨ha, hb⟩, hc⟩, hd⟩, he⟩ := h
+  refine ⟨gt n, ha, ?_, isPR_ok n _ (by omega) h2 hc, isPR_ok n _ (by omega) h2 hd,
+    isPR_ok n _ (by omega) h2 he⟩
+  unfold OMA.S_oeis_a242250.pr
+  rw [nth_ok (n - 1) (by omega)]
+  exact hb
+
+end A242250H1
+
+theorem OMA.solution : OMA.R_oeis_a242250_R1.H1 := A242250H1.sol
